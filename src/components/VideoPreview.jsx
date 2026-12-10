@@ -1,68 +1,64 @@
 import { gsap } from "gsap";
-import { useState, useRef, useEffect } from "react";
+import { useGSAP } from "@gsap/react";
+import { useRef } from "react";
 
 export const VideoPreview = ({ children }) => {
-  const [isHovering, setIsHovering] = useState(false);
+  const sectionRef = useRef(null);
+  const contentRef = useRef(null);
+  const quickToRef = useRef(null);
 
-  const sectionRef = useRef(null); // Reference for the container section
-  const contentRef = useRef(null); // Reference for the inner content
+  useGSAP(
+    () => {
+      if (!sectionRef.current || !contentRef.current) return;
 
-  // Handles mouse movement over the container
+      gsap.set(sectionRef.current, { transformPerspective: 500 });
+
+      const tweenConfig = { duration: 1, ease: "power1.out" };
+      quickToRef.current = {
+        sectionX: gsap.quickTo(sectionRef.current, "x", tweenConfig),
+        sectionY: gsap.quickTo(sectionRef.current, "y", tweenConfig),
+        rotateX: gsap.quickTo(sectionRef.current, "rotationX", tweenConfig),
+        rotateY: gsap.quickTo(sectionRef.current, "rotationY", tweenConfig),
+        contentX: gsap.quickTo(contentRef.current, "x", tweenConfig),
+        contentY: gsap.quickTo(contentRef.current, "y", tweenConfig),
+      };
+    },
+    { scope: sectionRef }
+  );
+
   const handleMouseMove = ({ clientX, clientY, currentTarget }) => {
-    const rect = currentTarget.getBoundingClientRect(); // Get dimensions of the container
+    const qt = quickToRef.current;
+    if (!qt) return;
 
-    const xOffset = clientX - (rect.left + rect.width / 2); // Calculate X offset
-    const yOffset = clientY - (rect.top + rect.height / 2); // Calculate Y offset
+    const rect = currentTarget.getBoundingClientRect();
+    const xOffset = clientX - (rect.left + rect.width / 2);
+    const yOffset = clientY - (rect.top + rect.height / 2);
 
-    if (isHovering) {
-      // Move the container slightly in the direction of the cursor
-      gsap.to(sectionRef.current, {
-        x: xOffset,
-        y: yOffset,
-        rotationY: xOffset / 2, // Add 3D rotation effect
-        rotationX: -yOffset / 2,
-        transformPerspective: 500, // Perspective for realistic 3D effect
-        duration: 1,
-        ease: "power1.out",
-      });
-
-      // Move the inner content in the opposite direction for a parallax effect
-      gsap.to(contentRef.current, {
-        x: -xOffset,
-        y: -yOffset,
-        duration: 1,
-        ease: "power1.out",
-      });
-    }
+    qt.sectionX(xOffset);
+    qt.sectionY(yOffset);
+    qt.rotateY(xOffset / 2);
+    qt.rotateX(-yOffset / 2);
+    qt.contentX(-xOffset);
+    qt.contentY(-yOffset);
   };
 
-  useEffect(() => {
-    // Reset the position of the content when hover ends
-    if (!isHovering) {
-      gsap.to(sectionRef.current, {
-        x: 0,
-        y: 0,
-        rotationY: 0,
-        rotationX: 0,
-        duration: 1,
-        ease: "power1.out",
-      });
+  const handleMouseLeave = () => {
+    const qt = quickToRef.current;
+    if (!qt) return;
 
-      gsap.to(contentRef.current, {
-        x: 0,
-        y: 0,
-        duration: 1,
-        ease: "power1.out",
-      });
-    }
-  }, [isHovering]);
+    qt.sectionX(0);
+    qt.sectionY(0);
+    qt.rotateY(0);
+    qt.rotateX(0);
+    qt.contentX(0);
+    qt.contentY(0);
+  };
 
   return (
     <section
       ref={sectionRef}
       onMouseMove={handleMouseMove}
-      onMouseEnter={() => setIsHovering(true)}
-      onMouseLeave={() => setIsHovering(false)}
+      onMouseLeave={handleMouseLeave}
       className="absolute z-50 size-full overflow-hidden rounded-lg"
       style={{
         perspective: "500px",

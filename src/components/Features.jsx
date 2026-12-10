@@ -1,28 +1,89 @@
-import { useState, useRef } from "react";
+import gsap from "gsap";
+import { useGSAP } from "@gsap/react";
+import { useEffect, useRef } from "react";
 import { TiLocationArrow } from "react-icons/ti";
 
+const FeatureVideo = ({ src, className }) => {
+  const videoRef = useRef(null);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+
+    if (typeof IntersectionObserver === "undefined") {
+      video.play().catch(() => {});
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          video.play().catch(() => {});
+        } else {
+          video.pause();
+        }
+      },
+      { rootMargin: "300px 0px" }
+    );
+
+    observer.observe(video);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <video
+      ref={videoRef}
+      src={src}
+      loop
+      muted
+      playsInline
+      preload="metadata"
+      className={className}
+    />
+  );
+};
+
 export const BentoTilt = ({ children, className = "" }) => {
-  const [transformStyle, setTransformStyle] = useState("");
   const itemRef = useRef(null);
+  const quickToRef = useRef(null);
+
+  useGSAP(
+    () => {
+      const element = itemRef.current;
+      if (!element) return;
+
+      gsap.set(element, { transformPerspective: 700 });
+      const tweenConfig = { duration: 0.3, ease: "power2.out" };
+      quickToRef.current = {
+        rotateX: gsap.quickTo(element, "rotateX", tweenConfig),
+        rotateY: gsap.quickTo(element, "rotateY", tweenConfig),
+        scale: gsap.quickTo(element, "scale", tweenConfig),
+      };
+    },
+    { scope: itemRef }
+  );
 
   const handleMouseMove = (event) => {
-    if (!itemRef.current) return;
+    const qt = quickToRef.current;
+    const element = itemRef.current;
+    if (!qt || !element) return;
 
-    const { left, top, width, height } =
-      itemRef.current.getBoundingClientRect();
-
+    const { left, top, width, height } = element.getBoundingClientRect();
     const relativeX = (event.clientX - left) / width;
     const relativeY = (event.clientY - top) / height;
 
-    const tiltX = (relativeY - 0.5) * 5;
-    const tiltY = (relativeX - 0.5) * -5;
-
-    const newTransform = `perspective(700px) rotateX(${tiltX}deg) rotateY(${tiltY}deg) scale3d(.95, .95, .95)`;
-    setTransformStyle(newTransform);
+    qt.rotateX((relativeY - 0.5) * 5);
+    qt.rotateY((relativeX - 0.5) * -5);
+    qt.scale(0.95);
   };
 
   const handleMouseLeave = () => {
-    setTransformStyle("");
+    const qt = quickToRef.current;
+    if (!qt) return;
+
+    qt.rotateX(0);
+    qt.rotateY(0);
+    qt.scale(1);
   };
 
   return (
@@ -31,7 +92,6 @@ export const BentoTilt = ({ children, className = "" }) => {
       className={className}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
-      style={{ transform: transformStyle }}
     >
       {children}
     </div>
@@ -39,30 +99,35 @@ export const BentoTilt = ({ children, className = "" }) => {
 };
 
 export const BentoCard = ({ src, title, description, isComingSoon }) => {
-  const [cursorPosition, setCursorPosition] = useState({ x: 0, y: 0 });
-  const [hoverOpacity, setHoverOpacity] = useState(0);
   const hoverButtonRef = useRef(null);
+  const gradientRef = useRef(null);
 
   const handleMouseMove = (event) => {
-    if (!hoverButtonRef.current) return;
-    const rect = hoverButtonRef.current.getBoundingClientRect();
+    const buttonEl = hoverButtonRef.current;
+    const gradientEl = gradientRef.current;
+    if (!buttonEl || !gradientEl) return;
 
-    setCursorPosition({
-      x: event.clientX - rect.left,
-      y: event.clientY - rect.top,
-    });
+    const rect = buttonEl.getBoundingClientRect();
+    gradientEl.style.setProperty("--x", `${event.clientX - rect.left}px`);
+    gradientEl.style.setProperty("--y", `${event.clientY - rect.top}px`);
   };
 
-  const handleMouseEnter = () => setHoverOpacity(1);
-  const handleMouseLeave = () => setHoverOpacity(0);
+  const handleMouseEnter = () => {
+    if (gradientRef.current) {
+      gradientRef.current.style.opacity = "1";
+    }
+  };
+
+  const handleMouseLeave = () => {
+    if (gradientRef.current) {
+      gradientRef.current.style.opacity = "0";
+    }
+  };
 
   return (
     <div className="relative size-full">
-      <video
+      <FeatureVideo
         src={src}
-        loop
-        muted
-        autoPlay
         className="absolute left-0 top-0 size-full object-cover object-center"
       />
       <div className="relative z-10 flex size-full flex-col justify-between p-5 text-blue-50">
@@ -83,10 +148,11 @@ export const BentoCard = ({ src, title, description, isComingSoon }) => {
           >
             {/* Radial gradient hover effect */}
             <div
-              className="pointer-events-none absolute -inset-px opacity-0 transition duration-300"
+              ref={gradientRef}
+              className="pointer-events-none absolute -inset-px opacity-0 transition-opacity duration-300"
               style={{
-                opacity: hoverOpacity,
-                background: `radial-gradient(100px circle at ${cursorPosition.x}px ${cursorPosition.y}px, #656fe288, #00000026)`,
+                background:
+                  "radial-gradient(100px circle at var(--x, 0px) var(--y, 0px), #656fe288, #00000026)",
               }}
             />
             <TiLocationArrow className="relative z-20" />
@@ -176,11 +242,8 @@ const Features = () => (
         </BentoTilt>
 
         <BentoTilt className="bento-tilt_2">
-          <video
+          <FeatureVideo
             src="videos/feature-5.mp4"
-            loop
-            muted
-            autoPlay
             className="size-full object-cover object-center"
           />
         </BentoTilt>

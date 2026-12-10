@@ -1,13 +1,15 @@
-import gsap from "gsap";
 import { useRef } from "react";
+import gsap from "gsap";
 
+import SectionTitle from "./SectionTitle";
 import Button from "./Button";
+import RoundedCorners from "./RoundedCorners";
 
-const FloatingImage = () => {
+const Story = () => {
   const frameRef = useRef(null);
 
-  const handleMouseMove = (e) => {
-    const { clientX, clientY } = e;
+  const handleMouseMove = (event) => {
+    const { clientX, clientY } = event;
     const element = frameRef.current;
 
     if (!element) return;
@@ -52,7 +54,7 @@ const FloatingImage = () => {
         </p>
 
         <div className="relative size-full">
-          <p
+          <SectionTitle
             title="the st<b>o</b>ry of <br /> a hidden real<b>m</b>"
             containerClass="mt-5 pointer-events-none mix-blend-difference relative z-10"
           />
@@ -67,38 +69,13 @@ const FloatingImage = () => {
                   onMouseUp={handleMouseLeave}
                   onMouseEnter={handleMouseLeave}
                   src="/img/entrance.webp"
-                  alt="entrance.webp"
+                  alt="entrance"
                   className="object-contain"
                 />
               </div>
             </div>
 
-            {/* for the rounded corner */}
-            <svg
-              className="invisible absolute size-0"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <defs>
-                <filter id="flt_tag">
-                  <feGaussianBlur
-                    in="SourceGraphic"
-                    stdDeviation="8"
-                    result="blur"
-                  />
-                  <feColorMatrix
-                    in="blur"
-                    mode="matrix"
-                    values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 19 -9"
-                    result="flt_tag"
-                  />
-                  <feComposite
-                    in="SourceGraphic"
-                    in2="flt_tag"
-                    operator="atop"
-                  />
-                </filter>
-              </defs>
-            </svg>
+            <RoundedCorners />
           </div>
         </div>
 
@@ -122,4 +99,4 @@ const FloatingImage = () => {
   );
 };
 
-export default FloatingImage;
+export default Story;
