@@ -2,7 +2,6 @@ import gsap from "gsap";
 import { useRef } from "react";
 
 import Button from "./Button";
-import AnimatedTitle from "./AnimatedTitle";
 
 const FloatingImage = () => {
   const frameRef = useRef(null);
@@ -53,7 +52,7 @@ const FloatingImage = () => {
         </p>
 
         <div className="relative size-full">
-          <AnimatedTitle
+          <p
             title="the st<b>o</b>ry of <br /> a hidden real<b>m</b>"
             containerClass="mt-5 pointer-events-none mix-blend-difference relative z-10"
           />
